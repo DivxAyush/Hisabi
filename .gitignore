@@ -1,0 +1,40 @@
+# Environment files (keep real credentials untracked)
+.env
+.env.*
+!.env.example
+server/.env
+server/.env.*
+!server/.env.example
+mobile/.env
+mobile/.env.*
+!mobile/.env.example
+
+# Node
+node_modules/
+server/coverage/
+server/.nyc_output/
+server/backups/*.hisabi
+server/backups/*.json
+*.log
+
+# Flutter / Dart
+mobile/.dart_tool/
+mobile/.flutter-plugins
+mobile/.flutter-plugins-dependencies
+mobile/.packages
+mobile/build/
+mobile/ios/Flutter/ephemeral/
+mobile/android/.gradle/
+mobile/android/local.properties
+*.apk
+*.aab
+*.ipa
+
+# Local DB / OS
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.hisabi
+.DS_Store
+Thumbs.db

@@ -1,0 +1,150 @@
+openapi: 3.1.0
+info:
+  title: Hisabi API
+  version: 1.0.0
+  description: Offline-first Kirana ledger sync, auth, reporting, backup and handover API.
+servers:
+  - url: /api/v1
+paths:
+  /health/live:
+    get:
+      summary: Liveness probe
+      responses:
+        "200":
+          description: Service alive
+  /health/ready:
+    get:
+      summary: Readiness probe (checks MongoDB ping)
+      responses:
+        "200":
+          description: Service ready
+        "503":
+          description: Service unavailable
+  /auth/otp/request:
+    post:
+      summary: Request owner OTP verification challenge
+      responses:
+        "200":
+          description: Opaque challenge created
+        "429":
+          description: Rate limited
+  /auth/otp/verify:
+    post:
+      summary: Verify single-use OTP and issue device-bound session
+      responses:
+        "200":
+          description: Verified session & authorized shops
+        "401":
+          description: Invalid or expired OTP
+  /auth/refresh:
+    post:
+      summary: Rotate refresh token with replay detection
+      responses:
+        "200":
+          description: New access & refresh tokens
+        "401":
+          description: Token invalid, expired or replayed
+  /auth/logout:
+    post:
+      summary: Revoke current device session
+      responses:
+        "200":
+          description: Logged out
+  /me/shops:
+    get:
+      summary: List authorized shops for authenticated owner
+      responses:
+        "200":
+          description: Authorized shop summaries
+  /shops/bind:
+    post:
+      summary: Idempotently bind local shop to verified owner
+      responses:
+        "200":
+          description: Shop bound or reconciled
+        "409":
+          description: Owner already holds a different shop
+  /shops/{shopId}/sync/push:
+    post:
+      summary: Push ordered operations in atomic transaction groups
+      responses:
+        "200":
+          description: Per-operation receipts and optional first-blocked details
+  /shops/{shopId}/sync/pull:
+    get:
+      summary: Pull ordered changes after cursor through fixed head
+      responses:
+        "200":
+          description: Scoped change records and pagination cursor
+  /shops/{shopId}/operations/{opId}:
+    get:
+      summary: Fetch existing operation receipt after ambiguous network failure
+      responses:
+        "200":
+          description: Stored operation receipt
+  /shops/{shopId}/sync/resolve:
+    post:
+      summary: Owner-reviewed conflict resolution
+      responses:
+        "200":
+          description: Conflict resolved with audit receipt
+  /shops/{shopId}/integrity:
+    get:
+      summary: Comparable confirmed revision, counts, exact totals and canonical digest
+      responses:
+        "200":
+          description: Integrity summary
+  /shops/{shopId}/customers:
+    get:
+      summary: Authorized paged customer list
+      responses:
+        "200":
+          description: Paged customers
+  /shops/{shopId}/customers/{customerId}/ledger:
+    get:
+      summary: Authorized paged customer ledger events
+      responses:
+        "200":
+          description: Paged customer ledger
+  /shops/{shopId}/reports/summary:
+    get:
+      summary: Independent period reconciliation summary
+      responses:
+        "200":
+          description: Period opening, introduced opening, credit, payment, closing
+  /shops/{shopId}/protection:
+    get:
+      summary: Separate sync head and verified backup status
+      responses:
+        "200":
+          description: Protection status
+  /shops/{shopId}/restore/start:
+    post:
+      summary: Create short-lived owner-scoped restore manifest at fixed revision
+      responses:
+        "200":
+          description: Restore manifest
+  /shops/{shopId}/restore/{jobId}/chunks:
+    get:
+      summary: Fetch resumable authenticated restore pages
+      responses:
+        "200":
+          description: Restore chunk
+  /shops/{shopId}/devices/prepare:
+    post:
+      summary: Stage verified device handover
+      responses:
+        "200":
+          description: Handover staged
+  /shops/{shopId}/devices/activate:
+    post:
+      summary: Activate new writer generation and revoke old writer
+      responses:
+        "200":
+          description: Handover activated
+  /shops/{shopId}/devices/cancel:
+    post:
+      summary: Cancel pending staged handover
+      responses:
+        "200":
+          description: Handover cancelled

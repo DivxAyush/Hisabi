@@ -1,0 +1,32 @@
+{
+  "name": "hisabi-server",
+  "version": "1.0.0",
+  "description": "Hisabi Kirana Ledger API (Express ESM + MongoDB)",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "test": "node --test test/*.test.js",
+    "backup:run": "node scripts/run-backup.js",
+    "backup:drill": "node scripts/restore-drill.js",
+    "indexes:ensure": "node scripts/ensure-indexes.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "libphonenumber-js": "^1.11.18",
+    "mongodb": "^6.12.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "mongodb-memory-server": "^10.1.4",
+    "supertest": "^7.0.0"
+  }
+}

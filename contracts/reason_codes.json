@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "codes": {
+    "INVALID_AMOUNT": { "httpStatus": 422, "retryable": false, "messageKey": "err_invalid_amount" },
+    "OVERPAYMENT": { "httpStatus": 422, "retryable": false, "messageKey": "err_overpayment" },
+    "HISTORICAL_NEGATIVE": { "httpStatus": 422, "retryable": false, "messageKey": "err_historical_negative" },
+    "STALE_VERSION": { "httpStatus": 409, "retryable": false, "messageKey": "err_stale_version" },
+    "SEQUENCE_GAP": { "httpStatus": 409, "retryable": true, "messageKey": "err_sequence_gap" },
+    "WRITER_REVOKED": { "httpStatus": 403, "retryable": false, "messageKey": "err_writer_revoked" },
+    "IDEMPOTENCY_CONFLICT": { "httpStatus": 409, "retryable": false, "messageKey": "err_idempotency_conflict" },
+    "REAUTH_REQUIRED": { "httpStatus": 401, "retryable": false, "messageKey": "err_reauth_required" },
+    "RATE_LIMITED": { "httpStatus": 429, "retryable": true, "messageKey": "err_rate_limited" },
+    "RESTORE_MISMATCH": { "httpStatus": 409, "retryable": false, "messageKey": "err_restore_mismatch" },
+    "FUTURE_BUSINESS_DAY": { "httpStatus": 422, "retryable": false, "messageKey": "err_future_business_day" },
+    "ALREADY_REVERSED": { "httpStatus": 422, "retryable": false, "messageKey": "err_already_reversed" },
+    "VALIDATION_ERROR": { "httpStatus": 422, "retryable": false, "messageKey": "err_validation" },
+    "NOT_FOUND": { "httpStatus": 404, "retryable": false, "messageKey": "err_not_found" },
+    "FORBIDDEN": { "httpStatus": 403, "retryable": false, "messageKey": "err_forbidden" },
+    "INVALID_OTP": { "httpStatus": 401, "retryable": false, "messageKey": "err_invalid_otp" },
+    "OTP_EXPIRED": { "httpStatus": 401, "retryable": false, "messageKey": "err_otp_expired" },
+    "PROVIDER_UNAVAILABLE": { "httpStatus": 503, "retryable": true, "messageKey": "err_provider_unavailable" },
+    "SHOP_ALREADY_BOUND_OTHER": { "httpStatus": 409, "retryable": false, "messageKey": "err_shop_already_bound_other" }
+  }
+}

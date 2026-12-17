@@ -1,0 +1,58 @@
+{
+  "description": "Synthetic Hisabi acceptance data only. No real shop or phone numbers. Never seed a production profile. Use these aliases to generate stable test IDs.",
+  "currency": "INR",
+  "amountUnit": "paise",
+  "timezone": "Asia/Kolkata",
+  "asOf": "2026-12-17T18:00:00+05:30",
+  "startDay": "2026-11-16",
+  "thresholdsDays": [8, 16, 31],
+  "customers": [
+    {"id":"c1","name":"Ayush Gupta","hint":"Gali 2"},
+    {"id":"c2","name":"Asha Devi"},
+    {"id":"c3","name":"Karim"},
+    {"id":"c4","name":"Sita"},
+    {"id":"c5","name":"Mohan"}
+  ],
+  "eventsInPostingOrder": [
+    {"id":"e01","customer":"c5","day":"2026-11-16","kind":"credit","paise":100000},
+    {"id":"e02","customer":"c2","day":"2026-11-20","kind":"opening","paise":60000,"remark":"Purani copy"},
+    {"id":"e03","customer":"c3","day":"2026-12-01","kind":"credit","paise":40000},
+    {"id":"e04","customer":"c5","day":"2026-12-02","kind":"payment","paise":20000,"mode":"cash"},
+    {"id":"e05","customer":"c2","day":"2026-12-05","kind":"credit","paise":20000},
+    {"id":"e06","customer":"c4","day":"2026-12-09","kind":"credit","paise":8000},
+    {"id":"e07","customer":"c3","day":"2026-12-10","kind":"payment","paise":40000,"mode":"upi"},
+    {"id":"e08","customer":"c1","day":"2026-12-12","kind":"credit","paise":2300,"remark":"Biscuit"},
+    {"id":"e09","customer":"c1","day":"2026-12-13","kind":"credit","paise":4500,"remark":"Milk"},
+    {"id":"e10","customer":"c1","day":"2026-12-14","kind":"credit","paise":7700},
+    {"id":"e11","customer":"c1","day":"2026-12-15","kind":"credit","paise":3300},
+    {"id":"e12","customer":"c1","day":"2026-12-16","kind":"credit","paise":4500,"remark":"Sugar"},
+    {"id":"e13","customer":"c1","day":"2026-12-17","kind":"payment","paise":10000,"mode":"cash"},
+    {"id":"e14","customer":"c2","day":"2026-12-17","kind":"payment","paise":25000,"mode":"upi"},
+    {"id":"e15","customer":"c5","day":"2026-12-17","kind":"credit","paise":5000}
+  ],
+  "expectedByCustomer": {
+    "c1":{"balance":12300,"oldestDay":"2026-12-14","age":3,"bucket":"normal","remaining":[["e10",4500],["e11",3300],["e12",4500]]},
+    "c2":{"balance":55000,"oldestDay":"2026-11-20","age":27,"bucket":"overdue","remaining":[["e02",35000],["e05",20000]]},
+    "c3":{"balance":0,"oldestDay":null,"age":null,"bucket":"settled","remaining":[]},
+    "c4":{"balance":8000,"oldestDay":"2026-12-09","age":8,"bucket":"reminder","remaining":[["e06",8000]]},
+    "c5":{"balance":85000,"oldestDay":"2026-11-16","age":31,"bucket":"critical","remaining":[["e01",80000],["e15",5000]]}
+  },
+  "expectedPeriods": [
+    {"from":"2026-12-17","through":"2026-12-17","opening":190300,"introducedOpening":0,"credits":5000,"payments":35000,"closing":160300,"creditsCount":1,"paymentsCount":2},
+    {"from":"2026-12-01","through":"2026-12-17","opening":160000,"introducedOpening":0,"credits":95300,"payments":95000,"closing":160300,"creditsCount":9,"paymentsCount":4},
+    {"from":"2026-11-16","through":"2026-12-17","opening":0,"introducedOpening":60000,"credits":195300,"payments":95000,"closing":160300,"creditsCount":10,"paymentsCount":4}
+  ],
+  "expectedNow": {
+    "outstanding":160300,"pendingCustomers":4,"settledCustomers":1,
+    "eligibleIdsInOrder":["c5","c2","c4"],"eligibleCustomerBalances":148000,
+    "overdueAndCriticalCount":2,"overdueCustomerBalances":140000,
+    "overduePrincipalAt16Days":115000
+  },
+  "independentCases": [
+    {"name":"intentional repeat","credits":[4500,4500],"payment":0,"expectedBalance":9000},
+    {"name":"part paid","credits":[2300,4500,7700,3300,4500],"payment":10000,"expectedBalance":12300},
+    {"name":"fully settled","credits":[2300,4500,7700,3300,4500],"payment":22300,"expectedBalance":0},
+    {"name":"overpayment by one paisa","credits":[2300,4500,7700,3300,4500],"payment":22301,"expectedError":"OVERPAYMENT","unchangedBalance":22300},
+    {"name":"paise exact","credits":[10,20],"payment":30,"expectedBalance":0}
+  ]
+}
