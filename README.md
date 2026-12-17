@@ -78,7 +78,7 @@ flutter test
 - **Local Encryption**: Drift/SQLite compiled with `sqlite3` SQLCipher build hook (`PRAGMA key`) and key stored in OS Keystore/Keychain via `flutter_secure_storage`.
 - **Android Backup**: `android:allowBackup="false"` prevents raw SQLite files or keys from leaking into unencrypted OS cloud backup.
 - **Minimal Permissions**: `INTERNET`, `POST_NOTIFICATIONS` (asked only when enabling daily reminders), `USE_BIOMETRIC` (optional). No contacts, SMS, or location permissions.
-- **Production Guard**: `server/src/config/env.js` refuses to start in `NODE_ENV=production` if `OTP_PROVIDER=dev` or default secrets/localhost Mongo URI are left active.
+- **Production Guard**: `server/src/config/env.js` verifies `MONGODB_URI`, 32+ char JWT secrets, and `BACKUP_ENCRYPTION_KEY` in `NODE_ENV=production` (no SMS/OTP dependency required; owner auth uses scrypt-hashed Phone + Password).
 
 ---
 

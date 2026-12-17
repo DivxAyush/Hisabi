@@ -16,10 +16,6 @@ export async function ensureIndexes(db) {
     db.collection('owners').createIndex({ ownerId: 1 }, { unique: true }),
     db.collection('owners').createIndex({ phoneSubjectHash: 1 }, { unique: true }),
 
-    db.collection('otpChallenges').createIndex({ challengeId: 1 }, { unique: true }),
-    db.collection('otpChallenges').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
-    db.collection('otpChallenges').createIndex({ phoneSubjectHash: 1, createdAt: -1 }),
-
     db.collection('devices').createIndex({ ownerId: 1, deviceId: 1 }, { unique: true }),
 
     db.collection('sessions').createIndex({ sessionId: 1 }, { unique: true }),

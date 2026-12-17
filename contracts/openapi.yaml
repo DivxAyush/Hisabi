@@ -20,22 +20,22 @@ paths:
           description: Service ready
         "503":
           description: Service unavailable
-  /auth/otp/request:
+  /auth/register:
     post:
-      summary: Request owner OTP verification challenge
+      summary: Register shop owner with phone + password and issue device-bound session
       responses:
         "200":
-          description: Opaque challenge created
-        "429":
-          description: Rate limited
-  /auth/otp/verify:
+          description: Registered session & tokens
+        "409":
+          description: Account already exists
+  /auth/login:
     post:
-      summary: Verify single-use OTP and issue device-bound session
+      summary: Login shop owner with phone + password and issue device-bound session
       responses:
         "200":
           description: Verified session & authorized shops
         "401":
-          description: Invalid or expired OTP
+          description: Invalid credentials
   /auth/refresh:
     post:
       summary: Rotate refresh token with replay detection

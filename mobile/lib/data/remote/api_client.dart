@@ -48,27 +48,35 @@ class HisabiApiClient {
   final TokenStore tokenStore;
   Future<bool>? _refreshFuture;
 
-  Future<Map<String, dynamic>> requestOtp({
+  Future<Map<String, dynamic>> registerOwner({
     required String phone,
+    required String password,
     required String deviceId,
     String? deviceLabel,
   }) async {
-    return _call(() => _dio.post('/auth/otp/request', data: {
+    final data = await _call(() => _dio.post('/auth/register', data: {
           'phone': phone,
+          'password': password,
           'deviceId': deviceId,
           if (deviceLabel != null) 'deviceLabel': deviceLabel,
         }));
+    final access = data['accessToken'] as String?;
+    final refresh = data['refreshToken'] as String?;
+    if (access != null && refresh != null) {
+      await tokenStore.saveTokens(access, refresh);
+    }
+    return data;
   }
 
-  Future<Map<String, dynamic>> verifyOtp({
-    required String challengeId,
-    required String code,
+  Future<Map<String, dynamic>> loginOwner({
+    required String phone,
+    required String password,
     required String deviceId,
     String? deviceLabel,
   }) async {
-    final data = await _call(() => _dio.post('/auth/otp/verify', data: {
-          'challengeId': challengeId,
-          'code': code,
+    final data = await _call(() => _dio.post('/auth/login', data: {
+          'phone': phone,
+          'password': password,
           'deviceId': deviceId,
           if (deviceLabel != null) 'deviceLabel': deviceLabel,
         }));

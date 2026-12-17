@@ -97,7 +97,7 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
                     children: [
                       const Text('Cloud recovery off hai', style: HisabiType.sectionTitle),
                       const SizedBox(height: 6),
-                      const Text('Phone number verify karke cloud sync aur phone handover chalu karein.'),
+                      const Text('Phone number aur password se cloud sync aur phone handover chalu karein.'),
                       const SizedBox(height: 12),
                       FilledButton(
                         onPressed: () => context.push('/account/verify?mode=protect'),

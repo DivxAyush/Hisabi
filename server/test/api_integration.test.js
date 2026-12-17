@@ -35,8 +35,8 @@ test.before(async () => {
     MONGODB_DB_NAME: 'hisabi_test',
     JWT_ACCESS_SECRET: 'test-access-secret-must-be-at-least-32-chars',
     JWT_REFRESH_SECRET: 'test-refresh-secret-must-be-at-least-32-chars',
-    OTP_PROVIDER: 'dev',
-    OTP_RESEND_COOLDOWN_SEC: '0',
+    AUTH_MAX_FAILED_ATTEMPTS: '3',
+    AUTH_LOCKOUT_SEC: '60',
     BACKUP_DIR: tempBackupDir,
     BACKUP_ENCRYPTION_KEY: 'test-backup-encryption-secret-32-bytes!',
   });
@@ -54,57 +54,63 @@ test.after(async () => {
   if (tempBackupDir) await fs.rm(tempBackupDir, { recursive: true, force: true });
 });
 
-async function authPhone(phone, deviceId) {
-  const reqRes = await request(app)
-    .post('/api/v1/auth/otp/request')
-    .send({ phone, deviceId, deviceLabel: 'Test Phone' });
-  assert.equal(reqRes.status, 200);
-  const { challengeId, devOtpPreview } = reqRes.body;
-
-  const verRes = await request(app)
-    .post('/api/v1/auth/otp/verify')
-    .send({ challengeId, code: devOtpPreview, deviceId });
-  assert.equal(verRes.status, 200);
-  return verRes.body;
+async function authPhone(phone, deviceId, { isLogin = false } = {}) {
+  const endpoint = isLogin ? '/api/v1/auth/login' : '/api/v1/auth/register';
+  const res = await request(app)
+    .post(endpoint)
+    .send({ phone, password: 'HisabiUser#2026', deviceId, deviceLabel: 'Test Phone' });
+  assert.equal(res.status, 200);
+  return res.body;
 }
 
-test('T29: production config rejects dev OTP adapter & OTP validation enforces single-use/expiry/attempts', async () => {
+test('T29: production config validates secrets/Mongo URI & password auth enforces lockout and duplicate checks', async () => {
   assert.throws(
     () =>
       loadConfig({
         NODE_ENV: 'production',
-        MONGODB_URI: 'mongodb+srv://user:pass@cluster.mongodb.net/hisabi',
+        MONGODB_URI: 'mongodb://127.0.0.1:27017/hisabi',
         JWT_ACCESS_SECRET: 'a'.repeat(40),
         JWT_REFRESH_SECRET: 'b'.repeat(40),
-        OTP_PROVIDER: 'dev',
         BACKUP_ENCRYPTION_KEY: 'c'.repeat(40),
-        CORS_ORIGIN: 'https://hisabi.example.com',
       }),
     /PRODUCTION_CONFIG_ERROR/
   );
 
-  const reqRes = await request(app)
-    .post('/api/v1/auth/otp/request')
-    .send({ phone: '9876543210', deviceId: 'dev_t29_phone1' });
-  assert.equal(reqRes.status, 200);
-  const { challengeId, devOtpPreview } = reqRes.body;
+  // Valid production config boots without any OTP provider
+  const prodCfg = loadConfig({
+    NODE_ENV: 'production',
+    MONGODB_URI: 'mongodb+srv://user:pass@cluster.mongodb.net/hisabi',
+    JWT_ACCESS_SECRET: 'a'.repeat(40),
+    JWT_REFRESH_SECRET: 'b'.repeat(40),
+    BACKUP_ENCRYPTION_KEY: 'c'.repeat(40),
+  });
+  assert.equal(prodCfg.isProd, true);
 
-  const badRes = await request(app)
-    .post('/api/v1/auth/otp/verify')
-    .send({ challengeId, code: '000000', deviceId: 'dev_t29_phone1' });
-  assert.equal(badRes.status, 401);
-  assert.equal(badRes.body.error.code, 'INVALID_OTP');
+  const regRes = await request(app)
+    .post('/api/v1/auth/register')
+    .send({ phone: '9876543210', password: 'StrongPassword1', deviceId: 'dev_t29_phone1' });
+  assert.equal(regRes.status, 200);
 
-  const okRes = await request(app)
-    .post('/api/v1/auth/otp/verify')
-    .send({ challengeId, code: devOtpPreview, deviceId: 'dev_t29_phone1' });
-  assert.equal(okRes.status, 200);
+  // Duplicate register fails with 409
+  const dupRes = await request(app)
+    .post('/api/v1/auth/register')
+    .send({ phone: '9876543210', password: 'StrongPassword1', deviceId: 'dev_t29_phone1' });
+  assert.equal(dupRes.status, 409);
+  assert.equal(dupRes.body.error.code, 'ACCOUNT_EXISTS');
 
-  // Verify twice fails
-  const secondRes = await request(app)
-    .post('/api/v1/auth/otp/verify')
-    .send({ challengeId, code: devOtpPreview, deviceId: 'dev_t29_phone1' });
-  assert.equal(secondRes.status, 401);
+  // Wrong password fails with 401 and triggers lockout after 3 failures
+  for (let i = 0; i < 2; i += 1) {
+    const bad = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ phone: '9876543210', password: 'WrongPassword', deviceId: 'dev_t29_phone1' });
+    assert.equal(bad.status, 401);
+    assert.equal(bad.body.error.code, 'INVALID_CREDENTIALS');
+  }
+  const locked = await request(app)
+    .post('/api/v1/auth/login')
+    .send({ phone: '9876543210', password: 'WrongPassword', deviceId: 'dev_t29_phone1' });
+  assert.equal(locked.status, 429);
+  assert.equal(locked.body.error.code, 'RATE_LIMITED');
 });
 
 test('T03, T06, T07, T25, T22, T31: bind, push Ayush flow, idempotent retry, conflict, isolation, handover & backup drill', async () => {
@@ -249,7 +255,7 @@ test('T03, T06, T07, T25, T22, T31: bind, push Ayush flow, idempotent retry, con
   assert.equal(intRes.body.totalOutstandingPaise, '12300');
 
   // T22: Handover to new phone revokes old writer
-  const newPhone = await authPhone('9811111111', 'dev_owner1_b');
+  const newPhone = await authPhone('9811111111', 'dev_owner1_b', { isLogin: true });
   const prep = await request(app)
     .post('/api/v1/shops/shop_gupta_01/devices/prepare')
     .set('Authorization', `Bearer ${newPhone.accessToken}`)

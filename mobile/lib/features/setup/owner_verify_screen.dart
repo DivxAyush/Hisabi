@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -23,21 +21,23 @@ class OwnerVerifyScreen extends ConsumerStatefulWidget {
 
 class _OwnerVerifyScreenState extends ConsumerState<OwnerVerifyScreen> {
   final _phoneCtrl = TextEditingController();
-  final _otpCtrl = TextEditingController();
+  final _passwordCtrl = TextEditingController();
 
-  String? _challengeId;
-  String? _maskedPhone;
-  String? _devOtpPreview;
-  int _resendSec = 0;
-  Timer? _timer;
+  late bool _isRegister;
+  bool _obscurePassword = true;
   bool _busy = false;
   String? _error;
 
   @override
+  void initState() {
+    super.initState();
+    _isRegister = widget.mode == 'protect';
+  }
+
+  @override
   void dispose() {
-    _timer?.cancel();
     _phoneCtrl.dispose();
-    _otpCtrl.dispose();
+    _passwordCtrl.dispose();
     super.dispose();
   }
 
@@ -45,68 +45,42 @@ class _OwnerVerifyScreenState extends ConsumerState<OwnerVerifyScreen> {
         'restore' => 'Purana hisaab wapas laayein',
         'reauth' => 'Dobara login karein',
         'handover' => 'Naya phone jodein',
-        _ => 'Dukaan ko phone number se jodein',
+        _ => _isRegister ? 'Cloud recovery account banayein' : 'Account mein login karein',
       };
 
-  Future<void> _requestOtp() async {
+  Future<void> _submit() async {
     if (_busy) return;
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      final normalized = normalizeIndianMobile(_phoneCtrl.text);
-      final deviceId = await ref.read(ledgerRepositoryProvider).getOrCreateDeviceId();
-      final res = await ref.read(apiClientProvider).requestOtp(
-            phone: normalized,
-            deviceId: deviceId,
-            deviceLabel: 'Hisabi Mobile',
-          );
-      _timer?.cancel();
-      _resendSec = (res['resendAfterSec'] as int?) ?? 30;
-      _timer = Timer.periodic(const Duration(seconds: 1), (t) {
-        if (!mounted || _resendSec <= 0) {
-          t.cancel();
-          return;
-        }
-        setState(() => _resendSec -= 1);
-      });
-      setState(() {
-        _challengeId = res['challengeId'] as String?;
-        _maskedPhone = res['maskedPhone'] as String?;
-        _devOtpPreview = res['devOtpPreview'] as String?;
-      });
-    } on DomainException catch (e) {
-      setState(() => _error = e.message);
-    } on ApiException catch (e) {
-      setState(() => _error = e.code == 'NETWORK_ERROR'
-          ? 'Internet nahi hai. Connect karke dobara koshish karein.'
-          : 'OTP bhejne mein dikkat aayi (${e.code}).');
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _verifyOtp() async {
-    if (_busy || _challengeId == null) return;
-    final code = _otpCtrl.text.trim();
-    if (!RegExp(r'^\d{6}$').hasMatch(code)) {
-      setState(() => _error = '6-digit OTP daalein.');
+    final password = _passwordCtrl.text;
+    if (password.length < 6) {
+      setState(() => _error = 'Kam se kam 6 characters ka password daalein.');
       return;
     }
+
     setState(() {
       _busy = true;
       _error = null;
     });
+
     try {
+      final normalized = normalizeIndianMobile(_phoneCtrl.text);
       final repo = ref.read(ledgerRepositoryProvider);
       final deviceId = await repo.getOrCreateDeviceId();
-      final res = await ref.read(apiClientProvider).verifyOtp(
-            challengeId: _challengeId!,
-            code: code,
-            deviceId: deviceId,
-            deviceLabel: 'Hisabi Mobile',
-          );
+      final api = ref.read(apiClientProvider);
+
+      final res = _isRegister
+          ? await api.registerOwner(
+              phone: normalized,
+              password: password,
+              deviceId: deviceId,
+              deviceLabel: 'Hisabi Mobile',
+            )
+          : await api.loginOwner(
+              phone: normalized,
+              password: password,
+              deviceId: deviceId,
+              deviceLabel: 'Hisabi Mobile',
+            );
+
       final ownerId = res['ownerId'] as String;
       final cloudShops = (res['shops'] as List?)?.cast<Map<String, dynamic>>() ?? const [];
 
@@ -134,12 +108,27 @@ class _OwnerVerifyScreenState extends ConsumerState<OwnerVerifyScreen> {
       } else {
         if (mounted) context.go('/setup/shop');
       }
+    } on DomainException catch (e) {
+      setState(() => _error = e.message);
     } on ApiException catch (e) {
       if (e.code == 'SHOP_ALREADY_BOUND_OTHER') {
         if (mounted) context.go('/recovery/issues?reason=duplicate_account_shop');
         return;
       }
-      setState(() => _error = 'Verification fail hui (${e.code}).');
+      if (e.code == 'ACCOUNT_EXISTS') {
+        setState(() {
+          _isRegister = false;
+          _error = 'Is number par account pehle se hai. Login karein.';
+        });
+        return;
+      }
+      if (e.code == 'INVALID_CREDENTIALS') {
+        setState(() => _error = 'Mobile number ya password galat hai.');
+        return;
+      }
+      setState(() => _error = e.code == 'NETWORK_ERROR'
+          ? 'Internet nahi hai. Connect karke dobara koshish karein.'
+          : 'Login fail hua (${e.code}).');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -156,90 +145,70 @@ class _OwnerVerifyScreenState extends ConsumerState<OwnerVerifyScreen> {
         title: Text(_title),
       ),
       body: SafeArea(
-        child: Padding(
+        child: ListView(
           padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const Icon(HisabiIcons.phone, color: HisabiColors.brand),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Yeh dukaan ke malik ka mobile number hai. Recovery aur cloud backup isi number se chalega.',
-                      style: HisabiType.body.copyWith(color: HisabiColors.muted),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              if (_challengeId == null) ...[
-                TextField(
-                  controller: _phoneCtrl,
-                  keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(
-                    labelText: 'Mobile number',
-                    prefixText: '+91 ',
-                    hintText: '9876543210',
-                  ),
-                ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: _busy ? null : _requestOtp,
-                    child: Text(_busy ? '...' : 'OTP bhejein'),
-                  ),
-                ),
-              ] else ...[
-                Row(
-                  children: [
-                    Text('OTP bheja gaya: ${_maskedPhone ?? ""}', style: HisabiType.rowName),
-                    IconButton(
-                      onPressed: () => setState(() {
-                        _challengeId = null;
-                        _otpCtrl.clear();
-                      }),
-                      icon: const Icon(HisabiIcons.edit, size: 18),
-                      tooltip: 'Number badlein',
-                    ),
-                  ],
-                ),
-                if (_devOtpPreview != null) ...[
-                  const SizedBox(height: 8),
-                  InlineNotice(message: 'DEV OTP: $_devOtpPreview (sirf local testing ke liye)'),
-                ],
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _otpCtrl,
-                  keyboardType: TextInputType.number,
-                  maxLength: 6,
-                  autofillHints: const [AutofillHints.oneTimeCode],
-                  decoration: const InputDecoration(labelText: '6-digit OTP'),
-                ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: _busy ? null : _verifyOtp,
-                    child: Text(_busy ? '...' : 'Verify karein'),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                TextButton(
-                  onPressed: (_resendSec > 0 || _busy) ? null : _requestOtp,
+          children: [
+            Row(
+              children: [
+                const Icon(HisabiIcons.phone, color: HisabiColors.brand),
+                const SizedBox(width: 8),
+                Expanded(
                   child: Text(
-                    _resendSec > 0 ? 'Dobara bhejein (${_resendSec}s)' : 'OTP dobara bhejein',
+                    'Apna mobile number aur password daalein. Cloud backup aur restore isi account se chalega.',
+                    style: HisabiType.body.copyWith(color: HisabiColors.muted),
                   ),
                 ),
               ],
-              if (_error != null) ...[
-                const SizedBox(height: 12),
-                InlineNotice(message: _error!, isError: true),
+            ),
+            const SizedBox(height: 14),
+            SegmentedButton<bool>(
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(value: true, label: Text('Naya account')),
+                ButtonSegment(value: false, label: Text('Login')),
               ],
+              selected: {_isRegister},
+              onSelectionChanged: (s) => setState(() {
+                _isRegister = s.first;
+                _error = null;
+              }),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _phoneCtrl,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(
+                labelText: 'Mobile number',
+                prefixText: '+91 ',
+                hintText: '9876543210',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _passwordCtrl,
+              obscureText: _obscurePassword,
+              onSubmitted: (_) => _submit(),
+              decoration: InputDecoration(
+                labelText: 'Password (kam se kam 6 chars)',
+                suffixIcon: IconButton(
+                  onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                  icon: Icon(_obscurePassword ? HisabiIcons.eye : HisabiIcons.eyeOff),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: _busy ? null : _submit,
+                child: Text(_busy ? '...' : (_isRegister ? 'Account banayein aur sync karein' : 'Login karein')),
+              ),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              InlineNotice(message: _error!, isError: true),
             ],
-          ),
+          ],
         ),
       ),
     );

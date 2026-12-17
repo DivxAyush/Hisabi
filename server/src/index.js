@@ -19,7 +19,6 @@ async function main() {
         msg: 'Hisabi API listening',
         port: config.port,
         env: config.nodeEnv,
-        otpProvider: config.otpProvider,
       })
     );
   });

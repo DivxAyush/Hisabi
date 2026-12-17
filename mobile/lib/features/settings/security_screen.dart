@@ -95,7 +95,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
                 ),
               ),
             const InlineNotice(
-              message: 'App lock sirf is phone ko unlock karta hai; cloud account ownership phone OTP se hoti hai.',
+              message: 'App lock sirf is phone ko unlock karta hai; cloud account ownership phone number aur password se hoti hai.',
             ),
             const SizedBox(height: 14),
             Card(

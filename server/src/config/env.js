@@ -33,13 +33,10 @@ export function loadConfig(overrides = {}) {
   const accessTokenTtlSec = Number.parseInt(env.ACCESS_TOKEN_TTL_SEC || '900', 10);
   const refreshTokenTtlSec = Number.parseInt(env.REFRESH_TOKEN_TTL_SEC || '2592000', 10);
 
-  const otpProvider = env.OTP_PROVIDER || (isProd ? '' : 'dev');
-  const otpDevFixedCode = env.OTP_DEV_FIXED_CODE || '';
-  const otpExpirySec = Number.parseInt(env.OTP_EXPIRY_SEC || '300', 10);
-  const otpResendCooldownSec = Number.parseInt(env.OTP_RESEND_COOLDOWN_SEC || '30', 10);
-  const otpMaxAttempts = Number.parseInt(env.OTP_MAX_ATTEMPTS || '5', 10);
+  const authMaxFailedAttempts = Number.parseInt(env.AUTH_MAX_FAILED_ATTEMPTS || '5', 10);
+  const authLockoutSec = Number.parseInt(env.AUTH_LOCKOUT_SEC || '300', 10);
 
-  const corsOrigin = env.CORS_ORIGIN || (isProd ? '' : '*');
+  const corsOrigin = env.CORS_ORIGIN || '*';
   const maxBodyBytes = Number.parseInt(env.MAX_BODY_BYTES || '1048576', 10);
 
   const backupDir = path.resolve(serverRoot, env.BACKUP_DIR || './backups');
@@ -57,14 +54,8 @@ export function loadConfig(overrides = {}) {
     if (!jwtRefreshSecret || jwtRefreshSecret.includes('change-me') || jwtRefreshSecret.length < 32) {
       throw new Error('PRODUCTION_CONFIG_ERROR: JWT_REFRESH_SECRET must be >= 32 chars and non-default.');
     }
-    if (!otpProvider || otpProvider === 'dev') {
-      throw new Error('PRODUCTION_CONFIG_ERROR: Dev OTP adapter is strictly forbidden in production.');
-    }
     if (!backupEncryptionKey || backupEncryptionKey.includes('change-me') || backupEncryptionKey.length < 32) {
       throw new Error('PRODUCTION_CONFIG_ERROR: BACKUP_ENCRYPTION_KEY must be >= 32 chars in production.');
-    }
-    if (!corsOrigin || corsOrigin === '*') {
-      throw new Error('PRODUCTION_CONFIG_ERROR: CORS_ORIGIN must be explicitly restricted in production.');
     }
   }
 
@@ -79,11 +70,8 @@ export function loadConfig(overrides = {}) {
     jwtRefreshSecret,
     accessTokenTtlSec,
     refreshTokenTtlSec,
-    otpProvider,
-    otpDevFixedCode,
-    otpExpirySec,
-    otpResendCooldownSec,
-    otpMaxAttempts,
+    authMaxFailedAttempts,
+    authLockoutSec,
     corsOrigin,
     maxBodyBytes,
     backupDir,

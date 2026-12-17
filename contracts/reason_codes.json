@@ -16,9 +16,8 @@
     "VALIDATION_ERROR": { "httpStatus": 422, "retryable": false, "messageKey": "err_validation" },
     "NOT_FOUND": { "httpStatus": 404, "retryable": false, "messageKey": "err_not_found" },
     "FORBIDDEN": { "httpStatus": 403, "retryable": false, "messageKey": "err_forbidden" },
-    "INVALID_OTP": { "httpStatus": 401, "retryable": false, "messageKey": "err_invalid_otp" },
-    "OTP_EXPIRED": { "httpStatus": 401, "retryable": false, "messageKey": "err_otp_expired" },
-    "PROVIDER_UNAVAILABLE": { "httpStatus": 503, "retryable": true, "messageKey": "err_provider_unavailable" },
+    "INVALID_CREDENTIALS": { "httpStatus": 401, "retryable": false, "messageKey": "err_invalid_credentials" },
+    "ACCOUNT_EXISTS": { "httpStatus": 409, "retryable": false, "messageKey": "err_account_exists" },
     "SHOP_ALREADY_BOUND_OTHER": { "httpStatus": 409, "retryable": false, "messageKey": "err_shop_already_bound_other" }
   }
 }

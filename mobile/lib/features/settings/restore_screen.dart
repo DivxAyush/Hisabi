@@ -195,7 +195,7 @@ class _RestoreScreenState extends ConsumerState<RestoreScreen> {
                     const Text('Protected Portable Copy (.hisabi)', style: HisabiType.sectionTitle),
                     const SizedBox(height: 6),
                     const Text(
-                      'Password bhoolne par file khul nahi sakegi. PIN, OTP ya login token is file mein save nahi hote.',
+                      'Password bhoolne par file khul nahi sakegi. App PIN ya login token is file mein save nahi hote.',
                       style: HisabiType.label,
                     ),
                     const SizedBox(height: 12),
